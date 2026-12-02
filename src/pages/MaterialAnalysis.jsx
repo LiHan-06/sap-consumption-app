@@ -64,27 +64,26 @@ function generateMonths(startDate, endDate, availableDates) {
   return months
 }
 
-function getMaxConsecutiveMonthIssue(monthlyData, periodLength) {
+function getMaxConsecutiveMonthNet(monthlyData, periodLength) {
   const availableMonths = monthlyData.filter((item) => item.count > 0).length
-  const effectivePeriodLength = Math.min(periodLength, availableMonths)
 
-  if (effectivePeriodLength === 0 || monthlyData.length < effectivePeriodLength) {
+  if (monthlyData.length < periodLength) {
     return null
   }
 
   let maxTotal = -Infinity
   let maxPeriod = null
 
-  for (let index = 0; index <= monthlyData.length - effectivePeriodLength; index += 1) {
-    const period = monthlyData.slice(index, index + effectivePeriodLength)
-    const total = period.reduce((sum, item) => sum + item.issue, 0)
+  for (let index = 0; index <= monthlyData.length - periodLength; index += 1) {
+    const period = monthlyData.slice(index, index + periodLength)
+    const total = period.reduce((sum, item) => sum + item.net, 0)
 
     if (total > maxTotal) {
       maxTotal = total
       maxPeriod = {
         label: `${period[0].month} ～ ${period[period.length - 1].month}`,
         months: period.map((item) => item.month),
-        monthCount: effectivePeriodLength,
+        monthCount: periodLength,
       }
     }
   }
@@ -546,7 +545,7 @@ if (!rows.length) {
           totalReturned,
           totalNet,
           averageMonthly,
-          maxConsecutiveMonthIssue: getMaxConsecutiveMonthIssue(
+          maxConsecutiveMonthNet: getMaxConsecutiveMonthNet(
             monthlyData,
             safetyStockMonths
           ),
@@ -730,23 +729,28 @@ if (!rows.length) {
 
             
             <div className="col-12 col-md-4">
-              <label className="form-label small fw-semibold">
+              <label
+                htmlFor="material-filter"
+                className="form-label small fw-semibold"
+              >
                 物料編號
               </label>
 
-              <select
-                className="form-select"
+              <input
+                id="material-filter"
+                type="text"
+                className="form-control"
+                list="material-options"
                 value={materialKeyword}
                 onChange={(e) => setMaterialKeyword(e.target.value)}
-              >
-                <option value="">全部物料</option>
-
+                placeholder="留空代表全部物料"
+                autoComplete="off"
+              />
+              <datalist id="material-options">
                 {materialOptions.map((material) => (
-                  <option key={material} value={material}>
-                    {material}
-                  </option>
+                  <option key={material} value={material} />
                 ))}
-              </select>
+              </datalist>
             </div>
 
 
@@ -884,7 +888,7 @@ if (!rows.length) {
 
               activeView === 'safetyStock' ? (
 
-                /* 安庫分析：顯示各物料最高連續月份耗用量 */
+                /* 安庫分析：顯示各物料最高連續月份淨耗用量 */
                 <div className="d-flex flex-column gap-3">
                   {monthlySummary.map((item, index) => (
                     <details
@@ -900,30 +904,30 @@ if (!rows.length) {
                         物料編號：{item.material}
                         <span className="badge bg-primary-subtle text-primary ms-2">
                           安庫建議：
-                          {item.maxConsecutiveMonthIssue
+                          {item.maxConsecutiveMonthNet
                             ? `${formatNumber(safetyStockCalculation === 'sum'
-                              ? item.maxConsecutiveMonthIssue.total
-                              : item.maxConsecutiveMonthIssue.average)}（${item.maxConsecutiveMonthIssue.label}）`
+                              ? item.maxConsecutiveMonthNet.total
+                              : item.maxConsecutiveMonthNet.average)}（${item.maxConsecutiveMonthNet.label}）`
                             : '無可用資料'}
                         </span>
-                        {item.maxConsecutiveMonthIssue?.isInsufficient && (
+                        {item.maxConsecutiveMonthNet?.isInsufficient && (
                           <span className="badge bg-warning-subtle text-warning-emphasis ms-2">
-                            資料不足：僅有 {item.maxConsecutiveMonthIssue.availableMonths} 個月資料
+                            資料不足：僅有 {item.maxConsecutiveMonthNet.availableMonths} 個月資料
                           </span>
                         )}
                       </summary>
 
                       <div className="p-3">
-                        {item.maxConsecutiveMonthIssue ? (
+                        {item.maxConsecutiveMonthNet ? (
                           <>
                             <p className="small text-secondary mb-2">
-                              建議數值依 {item.maxConsecutiveMonthIssue.label} 的連續 {item.maxConsecutiveMonthIssue.monthCount} 個月耗用量
+                              建議數值依 {item.maxConsecutiveMonthNet.label} 的連續 {item.maxConsecutiveMonthNet.monthCount} 個月淨耗用量
                               {safetyStockCalculation === 'sum'
                                 ? '加總'
-                                : `平均（加總 ${formatNumber(item.maxConsecutiveMonthIssue.total)} ÷ ${item.maxConsecutiveMonthIssue.averageDivisor} 個月）`}。
-                              {item.maxConsecutiveMonthIssue.isInsufficient && (
+                                : `平均（加總 ${formatNumber(item.maxConsecutiveMonthNet.total)} ÷ ${item.maxConsecutiveMonthNet.averageDivisor} 個月）`}。
+                              {item.maxConsecutiveMonthNet.isInsufficient && (
                                 <span className="d-block text-warning-emphasis">
-                                  資料不足，平均仍依所選的 {item.maxConsecutiveMonthIssue.averageDivisor} 個月計算；目前有 {item.maxConsecutiveMonthIssue.availableMonths} 個月資料。
+                                  資料不足，平均仍依所選的 {item.maxConsecutiveMonthNet.averageDivisor} 個月計算；目前有 {item.maxConsecutiveMonthNet.availableMonths} 個月資料。
                                 </span>
                               )}
                             </p>
@@ -932,16 +936,16 @@ if (!rows.length) {
                                 <thead className="table-light">
                                   <tr>
                                     <th>過帳年月</th>
-                                    <th>耗用量</th>
+                                    <th>淨耗用量</th>
                                   </tr>
                                 </thead>
                                 <tbody>
                                   {item.monthlyData
-                                    .filter((monthItem) => item.maxConsecutiveMonthIssue.months.includes(monthItem.month))
+                                    .filter((monthItem) => item.maxConsecutiveMonthNet.months.includes(monthItem.month))
                                     .map((monthItem) => (
                                       <tr key={monthItem.month}>
                                         <td>{monthItem.month}</td>
-                                        <td>{formatNumber(monthItem.issue)}</td>
+                                        <td>{formatNumber(monthItem.net)}</td>
                                       </tr>
                                     ))}
                                 </tbody>

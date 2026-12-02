@@ -3,12 +3,14 @@ import { useState } from 'react'
 import './App.css'
 import MB51Upload from './pages/MB51Upload.jsx'
 import MaterialAnalysis from './pages/MaterialAnalysis.jsx'
+import BulkSafetyStockAnalysis from './pages/BulkSafetyStockAnalysis.jsx'
 
 // 保留所有功能選單，方便未來重新開放
 const menuItems = [
   { id: 'dashboard', label: '首頁總覽', icon: 'bi-grid-1x2' },
   { id: 'upload', label: 'MB51 資料上傳', icon: 'bi-file-earmark-arrow-up' },
   { id: 'analysis', label: '物料耗用分析', icon: 'bi-bar-chart-line' },
+  { id: 'bulk-safety-stock', label: '大批物料安庫分析', icon: 'bi-box-seam' },
   { id: 'data', label: '資料管理', icon: 'bi-database' },
   { id: 'chat', label: '內部聊天室', icon: 'bi-chat-dots' },
 ]
@@ -20,7 +22,7 @@ const adminItems = [
 
 // 目前暫時開放的功能
 const visibleMenuItems = menuItems.filter((item) =>
-  ['upload', 'analysis'].includes(item.id)
+  ['upload', 'analysis', 'bulk-safety-stock'].includes(item.id)
 )
 
 function App() {
@@ -53,6 +55,9 @@ function App() {
             onGoUpload={() => setActiveMenu('upload')}
           />
         )
+
+      case 'bulk-safety-stock':
+        return <BulkSafetyStockAnalysis importedRows={importedRows} />
 
       // 以下功能保留，暫時不開放導覽入口
       case 'data':
